@@ -1,12 +1,21 @@
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Scanner;
 
 public class Main {
 
+    private static final String DEFAULT_DATA_FILE = "data/students.txt";
+
     private static Scanner input = new Scanner(System.in);
-    private static StudentManager manager = new StudentManager();
+    private static StudentManager manager;
 
     public static void main(String[] args) {
+
+        // Optional: java -cp out Main path/to/students.txt
+        Path dataFile = Paths.get(args.length > 0 ? args[0] : DEFAULT_DATA_FILE);
+        manager = createManager(dataFile);
 
         boolean running = true;
 
@@ -76,7 +85,44 @@ public class Main {
             }
         }
 
+        manager.save();
         input.close();
+    }
+
+    private static StudentManager createManager(Path dataFile) {
+
+        FileStudentStorage storage = new FileStudentStorage(dataFile);
+
+        try {
+            StudentManager loaded = new StudentManager(storage);
+
+            if (loaded.getStudentCount() > 0) {
+                System.out.println("Loaded " + loaded.getStudentCount()
+                        + " student(s) from " + dataFile + ".");
+            }
+            return loaded;
+
+        } catch (IOException e) {
+            System.out.println("Could not read saved data: " + e.getMessage());
+
+            try {
+                Path backup = storage.backupCorruptFile();
+                System.out.println("The unreadable file was kept as: " + backup);
+            } catch (IOException moveError) {
+                System.out.println("Warning: could not set the file aside: "
+                        + moveError.getMessage());
+                System.out.println("Starting without saving to avoid overwriting it.");
+                return new StudentManager();
+            }
+
+            System.out.println("Starting with an empty student list.");
+
+            try {
+                return new StudentManager(storage);
+            } catch (IOException again) {
+                return new StudentManager();
+            }
+        }
     }
 
     private static void registerStudent() {
@@ -147,12 +193,14 @@ public class Main {
             }
 
             student.setName(name);
+            manager.save();
             System.out.println("Name updated successfully!");
 
         } else if (choice.equals("2")) {
 
             int age = readNumber("Enter new age: ", 1, 120);
             student.setAge(age);
+            manager.save();
 
             System.out.println("Age updated successfully!");
 
@@ -191,6 +239,7 @@ public class Main {
         course.setScore(score);
 
         if (student.addCourse(course)) {
+            manager.save();
             System.out.println("Course added successfully!");
             System.out.println("Grade: " +
                     GradeCalculator.getGrade(score));

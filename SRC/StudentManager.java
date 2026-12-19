@@ -1,9 +1,50 @@
 
+import java.io.IOException;
 import java.util.ArrayList;
 
 public class StudentManager {
 
     private ArrayList<Student> students = new ArrayList<Student>();
+    private final StudentStorage storage;
+
+    /** In-memory only manager (nothing is saved). */
+    public StudentManager() {
+        this.storage = null;
+    }
+
+    /**
+     * Manager backed by persistent storage. Existing records are loaded
+     * immediately; changes are saved by addStudent, deleteStudent and save().
+     *
+     * @throws IOException if the saved data cannot be read
+     */
+    public StudentManager(StudentStorage storage) throws IOException {
+        this.storage = storage;
+        this.students.addAll(storage.load());
+    }
+
+    /**
+     * Writes the current records to storage. Call this after changing a
+     * Student directly (name, age or courses), because those changes do not
+     * pass through the manager.
+     *
+     * @return true if saved (or if there is no storage), false if saving failed
+     */
+    public boolean save() {
+
+        if (storage == null) {
+            return true;
+        }
+
+        try {
+            storage.save(students);
+            return true;
+        } catch (IOException e) {
+            System.out.println("Warning: could not save data: "
+                    + e.getMessage());
+            return false;
+        }
+    }
 
     public boolean addStudent(Student student) {
 
@@ -12,6 +53,7 @@ public class StudentManager {
         }
 
         students.add(student);
+        save();
         return true;
     }
 
@@ -59,6 +101,7 @@ public class StudentManager {
 
         if (student != null) {
             students.remove(student);
+            save();
             return true;
         }
 
