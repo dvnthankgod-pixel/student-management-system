@@ -98,3 +98,35 @@ Developed as a software development portfolio project.
 ## License
 
 MIT License
+
+---
+
+## Application Screenshots
+
+### 1. Main Menu
+
+![Main Menu](screenshots/main-menu.png)
+
+### 2. Student Records
+
+![Student Records](screenshots/student-record.png)
+
+### 3. Persistent Storage
+
+![Persistent Storage](screenshots/persistent-storage.png)
+
+---
+
+## Testing
+
+The project includes an automated test suite covering student registration, grade calculations, GPA calculations, file storage, and error handling.
+
+**Test Results:** 16 passed, 0 failed.
+
+To run the tests:
+
+```bash
+javac -d out SRC/*.java
+javac -cp out -d out-test test/*.java
+java -cp "out;out-test" TestRunner
+```
